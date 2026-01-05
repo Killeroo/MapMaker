@@ -6,13 +6,13 @@ using System.Threading.Tasks;
 
 namespace OSMParser
 {
-    class Tag
+    public class Tag
     {
         public string? Key;
         public string? Value;
     }
 
-    class Node
+    public class Node
     {
         public long Id;
         public bool Visible;
@@ -23,7 +23,7 @@ namespace OSMParser
         public List<Tag> Tags = new();
     }
 
-    class Way
+    public class Way
     {
         public long Id;
         public bool Visible;
@@ -33,7 +33,7 @@ namespace OSMParser
         public List<Tag> Tags = new();
     }
 
-    class Relation
+    public class Relation
     {
         public long Id;
         public bool Visible;

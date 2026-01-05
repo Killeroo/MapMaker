@@ -9,34 +9,62 @@ using System.Xml;
 
 namespace OSMParser
 {
-    public class Map
+    public struct Coordinate
     {
-        readonly Dictionary<long, Node> Nodes = new();
-        readonly Dictionary<long, Way> Ways = new();
-        readonly Dictionary<long, Relation> Relations = new();
+        public double Latitude;
+        public double Longitude;
+    }
 
+    // TODO: Use hasAttributes
+    public class OsmMap
+    {
+        public float Version = 0.0f;
+        public string Generator = string.Empty;
+        public Coordinate BoundsMin;
+        public Coordinate BoundsMax;
+
+        public readonly Dictionary<long, Node> Nodes = new();
+        public readonly Dictionary<long, Way> Ways = new();
+        public readonly Dictionary<long, Relation> Relations = new();
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="path"></param>
+        /// <exception cref=""
         public void Parse(string path)
         {
-            XmlDocument? doc = new XmlDocument();
-            XmlElement? rootOsmElement = null;
+            XmlDocument? doc = new();
+            XmlElement? rootElement = null;
 
             // Attempt to load xml and root OSM element
-            try
+            doc.Load(path);
+            rootElement = doc["osm"];
+            
+            
+            //doc.HasChildNodes
+
+            Version = (float)Convert.ToDouble(rootElement.Attributes["version"].Value);
+            Generator = rootElement.Attributes["generator"].Value;
+
+            // The first node should be the map bounds
+            if (rootElement.FirstChild != null && rootElement.FirstChild.Name == "bounds")
             {
-                doc.Load(path);
-                rootOsmElement = doc["osm"];
+                XmlNode BoundsNode = rootElement.FirstChild;
+                BoundsMin.Latitude = Convert.ToDouble(BoundsNode.Attributes["minlat"].Value);
+                BoundsMin.Longitude = Convert.ToDouble(BoundsNode.Attributes["minlon"].Value);
+                BoundsMax.Latitude = Convert.ToDouble(BoundsNode.Attributes["maxlat"].Value);
+                BoundsMax.Longitude = Convert.ToDouble(BoundsNode.Attributes["maxlon"].Value);
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine(string.Format("{0} - {1}", ex.GetType().ToString(), ex.Message));
-                return;
+                // We probably have a problem if this is not the first node?
             }
 
             // Load nodes first
-            XmlNodeList nodesElementList = rootOsmElement.GetElementsByTagName("node");
+            XmlNodeList nodesElementList = rootElement.GetElementsByTagName("node");
             foreach (XmlElement? nodeElement in nodesElementList)
             {
-                // Parse node
                 Node node = new()
                 {
                     Id = Convert.ToInt64(nodeElement.Attributes["id"].Value),
@@ -45,8 +73,7 @@ namespace OSMParser
                     Longitude = Convert.ToDouble(nodeElement.Attributes["lon"].Value),
                     Timestamp = nodeElement.Attributes["timestamp"].Value,
                 };
-
-                // Find any tags (if there are any)
+                
                 XmlNodeList tagsList = nodeElement.GetElementsByTagName("tag");
                 foreach (XmlElement? tagElement in tagsList)
                 {
@@ -61,7 +88,7 @@ namespace OSMParser
             }
 
             // Next parse ways
-            XmlNodeList wayElementList = rootOsmElement.GetElementsByTagName("way");
+            XmlNodeList wayElementList = rootElement.GetElementsByTagName("way");
             foreach (XmlElement? wayElement in wayElementList)
             {
                 Way way = new()
@@ -82,7 +109,6 @@ namespace OSMParser
                     }
                 }
 
-                // Parse any tags
                 XmlNodeList tagsList = wayElement.GetElementsByTagName("tag");
                 foreach (XmlElement? tagElement in tagsList)
                 {
@@ -96,8 +122,8 @@ namespace OSMParser
                 Ways.Add(way.Id, way);
             }
 
-            // Finally parse the relations
-            XmlNodeList relationElementList = rootOsmElement.GetElementsByTagName("relation");
+            // Parse the relations
+            XmlNodeList relationElementList = rootElement.GetElementsByTagName("relation");
             foreach (XmlElement? relationElement in relationElementList)
             {
                 Relation relation = new()
